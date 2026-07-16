@@ -1,0 +1,14 @@
+{
+  "sourceReferences": [
+    "/Users/cheyennew/Downloads/542455768b376f59cdacc92588cd70c6.webp",
+    "/Users/cheyennew/Downloads/20159de96d596f4a1f5a5619f6753216.webp",
+    "/Users/cheyennew/Downloads/7294976212c9fc11945e71d43acdeed8.webp",
+    "/Users/cheyennew/Downloads/9c64c95ebe3649826d36b6bf057d33c9.jpg"
+  ],
+  "assets": {
+    "mushroomForest": { "file": "/assets/reference-style/mushroom-forest.webp", "sourceBox": [0, 0, 1200, 749], "role": "decorative background" },
+    "omoriBedroom": { "file": "/assets/reference-style/omori-bedroom.webp", "sourceBox": [0, 0, 500, 748], "role": "decorative background" },
+    "catTownMap": { "file": "/assets/reference-style/cat-town-map.webp", "sourceBox": [0, 0, 560, 480], "role": "interactive map background" },
+    "pastelGarden": { "file": "/assets/reference-style/pastel-garden.jpg", "sourceBox": [0, 0, 579, 900], "role": "decorative background" }
+  }
+}

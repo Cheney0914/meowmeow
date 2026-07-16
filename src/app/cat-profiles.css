@@ -1,0 +1,2 @@
+/* Provided transparent PNG portraits replace the former sprite-sheet crops. */
+.pixel-cat-sprite{background-image:none!important;object-fit:contain;object-position:center;image-rendering:pixelated;image-rendering:crisp-edges}
