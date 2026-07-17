@@ -11,6 +11,8 @@ import "./map-town.css";
 import "./map-modal.css";
 import "./map-avatar.css";
 import "./mewmew-round1.css";
+import "./mewmew-landing-refactor.css";
+import "./motion-system.css";
 
 export const metadata: Metadata = {
   title: "MewMew | 猫猫观察图鉴",

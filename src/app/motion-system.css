@@ -1,0 +1,23 @@
+/* Shared pixel-archive interaction system: crisp shifts instead of soft motion. */
+button,.pixel-button,.primary-button,.cat-map-marker,.cat-map-modal__view,.map-zoom-controls button{cursor:pointer;transition:transform var(--ds-motion-fast) var(--ds-motion-ease),box-shadow var(--ds-motion-fast) var(--ds-motion-ease),background-color var(--ds-motion-fast) var(--ds-motion-ease),color var(--ds-motion-fast) var(--ds-motion-ease)!important}
+button:not(:disabled),.pixel-button:not(:disabled),.primary-button:not(:disabled),.cat-map-marker:not(:disabled),.cat-map-modal__view:not(:disabled),.map-zoom-controls button:not(:disabled){border:1px solid var(--ds-rule)!important;box-shadow:var(--ds-button-shadow)!important}
+button:not(:disabled):hover,.pixel-button:not(:disabled):hover,.primary-button:not(:disabled):hover,.cat-map-marker:not(:disabled):hover,.cat-map-modal__view:not(:disabled):hover,.map-zoom-controls button:not(:disabled):hover{transform:translate(calc(-1 * var(--ds-hover-distance)),calc(-1 * var(--ds-hover-distance)))!important;box-shadow:4px 4px 0 var(--ds-ink)!important}
+button:not(:disabled):active,.pixel-button:not(:disabled):active,.primary-button:not(:disabled):active,.cat-map-marker:not(:disabled):active,.cat-map-modal__view:not(:disabled):active,.map-zoom-controls button:not(:disabled):active{transform:translate(var(--ds-press-distance),var(--ds-press-distance)) scale(.98)!important;box-shadow:1px 1px 0 var(--ds-ink)!important}
+button:disabled,.pixel-button:disabled,.primary-button:disabled{cursor:not-allowed;opacity:.55;box-shadow:none!important}
+
+/* Archive links are pressable documents, not floating SaaS cards. */
+.cat-card,.relation-list a,.relation-line>a{transition:transform var(--ds-motion-fast) var(--ds-motion-ease),box-shadow var(--ds-motion-fast) var(--ds-motion-ease),background-color var(--ds-motion-fast) var(--ds-motion-ease)!important}
+.cat-card:hover{transform:translateY(-2px)!important;box-shadow:2px 2px 0 var(--ds-ink)!important}
+.cat-card:active{transform:translateY(0) scale(.99)!important;box-shadow:1px 1px 0 var(--ds-ink)!important}
+.relation-list a,.relation-line>a{box-shadow:1px 1px 0 var(--ds-ink)!important}
+.relation-list a:hover,.relation-line>a:hover{transform:translate(-1px,-1px)!important;box-shadow:2px 2px 0 var(--ds-ink)!important}
+.relation-list a:active,.relation-line>a:active{transform:translate(1px,1px) scale(.99)!important;box-shadow:none!important}
+
+/* Keep the navigation label steady; only the icon acknowledges selection. */
+.mobile-nav a{transition:background-color var(--ds-motion-fast) var(--ds-motion-ease),box-shadow var(--ds-motion-fast) var(--ds-motion-ease)!important}
+.mobile-nav a svg{transition:transform var(--ds-motion-fast) var(--ds-motion-ease)!important}
+.mobile-nav a:hover svg,.mobile-nav a.is-active svg{transform:translateY(-1px)}
+.mobile-nav a:active{box-shadow:inset 0 2px 0 var(--ds-ink)!important}
+.mobile-nav a:active svg{transform:translateY(1px)}
+
+@media(prefers-reduced-motion:reduce){button,.pixel-button,.primary-button,.cat-map-marker,.cat-map-modal__view,.map-zoom-controls button,.cat-card,.relation-list a,.relation-line>a,.mobile-nav a,.mobile-nav a svg{transition:none!important}.mobile-nav a:hover svg,.mobile-nav a.is-active svg,.mobile-nav a:active svg{transform:none!important}}
