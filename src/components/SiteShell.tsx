@@ -1,21 +1,25 @@
+"use client";
+
 import Link from "next/link";
-import { Cat, Map, Network } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Cat, Map } from "lucide-react";
 
 const links = [
-  { href: "/collection", label: "Cats", icon: Cat },
   { href: "/map", label: "Map", icon: Map },
-  { href: "/social", label: "Social", icon: Network },
+  { href: "/cats", label: "Cats", icon: Cat },
 ];
 
-export function SiteShell({ children }: { children: React.ReactNode }) {
+export function SiteShell({ children, mainClassName = "", showNav = true }: { children: React.ReactNode; mainClassName?: string; showNav?: boolean }) {
+  const pathname = usePathname();
+
   return (
     <div className="app-shell">
-      <main className="page-wrap">{children}</main>
-      <nav className="mobile-nav" aria-label="Primary navigation">
+      <main className={`page-wrap ${mainClassName}`.trim()}>{children}</main>
+      {showNav && <nav className="mobile-nav" aria-label="Primary navigation">
         {links.map(({ href, label, icon: Icon }) => (
-          <Link href={href} key={href}><Icon size={18} /><span>{label}</span></Link>
+          <Link href={href} key={href} className={pathname === href || (href === "/cats" && pathname.startsWith("/cats/")) ? "is-active" : undefined} aria-current={pathname === href || (href === "/cats" && pathname.startsWith("/cats/")) ? "page" : undefined}><Icon size={18} aria-hidden="true" /><span>{label}</span></Link>
         ))}
-      </nav>
+      </nav>}
     </div>
   );
 }

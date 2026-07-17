@@ -10,10 +10,11 @@ import "./eight-bit-fixes.css";
 import "./map-town.css";
 import "./map-modal.css";
 import "./map-avatar.css";
+import "./mewmew-round1.css";
 
 export const metadata: Metadata = {
-  title: "Meoow Meoow | Cat Town",
-  description: "A neighbourhood cat intelligence board and RPG collection.",
+  title: "MewMew | 猫猫观察图鉴",
+  description: "A pastel pixel observation atlas for eight neighbourhood cats.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
