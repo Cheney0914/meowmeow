@@ -20,3 +20,13 @@ cat-photos/black-boss/manifest.json
 Each cat’s `manifest.json` stores the photo URL, pathname, caption/note/location, and creation timestamp. There is no database or Supabase setup.
 
 To test, configure the variables, run `npm run dev`, open a cat profile, choose **Upload Photo**, optionally add a caption or note, and save. The image should appear in the Field Gallery and open in the existing lightbox.
+
+## Codex safe push
+
+Set `GITHUB_TOKEN` as a Codex environment variable or secret, then run:
+
+```bash
+./scripts/safe-push.sh
+```
+
+The script verifies that `main` is current with `origin/main` before pushing and refuses to push if the remote needs a rebase. Do not put `GITHUB_TOKEN` in `.env.local`, and never commit the token.
