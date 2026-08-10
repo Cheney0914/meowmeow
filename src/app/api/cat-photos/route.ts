@@ -13,7 +13,12 @@ type ApiError = { error: string; code: string; details?: string };
 const hasCat = (catId: string) => cats.some((cat) => cat.id === catId);
 const manifestPathFor = (catId: string) => `cat-photos/${catId}/manifest.json`;
 const errorResponse = (error: string, code: string, status: number, details?: string) => NextResponse.json({ error, code, ...(details ? { details } : {}) } satisfies ApiError, { status });
-const errorDetails = (error: unknown) => error instanceof Error ? error.message : "Unknown storage error";
+const errorDetails = (error: unknown) => {
+  const message = error instanceof Error ? error.message : "Unknown storage error";
+  return message
+    .replace(/\b(Bearer|Basic)\s+\S+/gi, "$1 [redacted]")
+    .replace(/\b(token|authorization|secret|password)\s*[:=]\s*\S+/gi, "$1=[redacted]");
+};
 
 function safeFileName(name: string) { const baseName = name.replace(/\.[^.]+$/, "").toLowerCase(); return baseName.replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "photo"; }
 function extensionFor(type: string) { return type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : "webp"; }
@@ -22,9 +27,9 @@ function asPhotos(value: unknown, catId: string): UploadedCatPhoto[] {
   return value.filter((photo): photo is UploadedCatPhoto => typeof photo === "object" && photo !== null && typeof (photo as UploadedCatPhoto).id === "string" && (photo as UploadedCatPhoto).catId === catId && typeof (photo as UploadedCatPhoto).url === "string" && typeof (photo as UploadedCatPhoto).pathname === "string" && typeof (photo as UploadedCatPhoto).createdAt === "string");
 }
 
-async function readManifest(catId: string, debug = false) {
+async function readManifest(catId: string, blobToken: string, debug = false) {
   const pathname = manifestPathFor(catId);
-  const result = await get(pathname, { access: "public", useCache: false });
+  const result = await get(pathname, { access: "public", token: blobToken, useCache: false });
   if (!result || result.statusCode !== 200) { if (debug) console.info("cat_photo_manifest_read", { catId, pathname, outcome: "missing" }); return { photos: [] as UploadedCatPhoto[], etag: undefined, exists: false }; }
   try {
     const photos = asPhotos(await new Response(result.stream).json(), catId);
@@ -33,12 +38,12 @@ async function readManifest(catId: string, debug = false) {
   } catch (error) { if (debug) console.error("cat_photo_manifest_read_failed", { catId, pathname, details: errorDetails(error) }); throw new Error("The uploaded-photo manifest is invalid."); }
 }
 
-async function appendToManifest(catId: string, photo: UploadedCatPhoto) {
+async function appendToManifest(catId: string, photo: UploadedCatPhoto, blobToken: string) {
   const pathname = manifestPathFor(catId);
   for (let attempt = 0; attempt < maxManifestWriteAttempts; attempt += 1) {
-    const { photos, etag, exists } = await readManifest(catId, true);
+    const { photos, etag, exists } = await readManifest(catId, blobToken, true);
     try {
-      await put(pathname, JSON.stringify([...photos, photo]), { access: "public", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, ...(etag ? { ifMatch: etag } : {}) });
+      await put(pathname, JSON.stringify([...photos, photo]), { access: "public", token: blobToken, contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, ...(etag ? { ifMatch: etag } : {}) });
       console.info("cat_photo_manifest_write", { catId, pathname, outcome: "success", existed: exists, attempt: attempt + 1 });
       return;
     } catch (error) { console.error("cat_photo_manifest_write_failed", { catId, pathname, attempt: attempt + 1, details: errorDetails(error) }); if (error instanceof BlobPreconditionFailedError && attempt < maxManifestWriteAttempts - 1) continue; throw error; }
@@ -48,13 +53,19 @@ async function appendToManifest(catId: string, photo: UploadedCatPhoto) {
 export async function GET(request: Request) {
   const catId = new URL(request.url).searchParams.get("catId")?.trim();
   if (!catId || !hasCat(catId)) return errorResponse("A valid catId is required.", "INVALID_CAT_ID", 400);
-  try { return NextResponse.json({ photos: (await readManifest(catId)).photos }); }
+  const blobToken = process.env.MEWMEW_BLOB_READ_WRITE_TOKEN;
+  if (!blobToken) return errorResponse("Photo uploads are not configured. Please contact the site owner.", "MEWMEW_BLOB_TOKEN_MISSING", 500);
+  try { return NextResponse.json({ photos: (await readManifest(catId, blobToken)).photos }); }
   catch (error) { console.error("Unable to load cat photos", { catId, details: errorDetails(error) }); return errorResponse("Unable to load uploaded photos.", "MANIFEST_READ_FAILED", 500); }
 }
 
 export async function POST(request: Request) {
-  console.info("cat_photo_upload_start", { hasBlobReadWriteToken: Boolean(process.env.BLOB_READ_WRITE_TOKEN) });
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return errorResponse("Photo uploads are not configured. Please contact the site owner.", "BLOB_TOKEN_MISSING", 500);
+  const blobToken = process.env.MEWMEW_BLOB_READ_WRITE_TOKEN;
+  console.info("cat_photo_upload_start", {
+    hasBlobReadWriteToken: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+    hasMewMewBlobReadWriteToken: Boolean(process.env.MEWMEW_BLOB_READ_WRITE_TOKEN),
+  });
+  if (!blobToken) return errorResponse("Photo uploads are not configured. Please contact the site owner.", "MEWMEW_BLOB_TOKEN_MISSING", 500);
   try {
     const formData = await request.formData(); const catId = formData.get("catId"); const file = formData.get("file");
     console.info("cat_photo_upload_received", { catId: typeof catId === "string" ? catId : undefined, fileName: file instanceof File ? file.name : undefined, fileType: file instanceof File ? file.type : undefined, fileSize: file instanceof File ? file.size : undefined });
@@ -68,16 +79,22 @@ export async function POST(request: Request) {
     const optionalText = (field: string) => { const value = formData.get(field); return typeof value === "string" && value.trim() ? value.trim() : null; };
     const pathname = `cat-photos/${catId}/${Date.now()}-${safeFileName(file.name)}.${extensionFor(fileType)}`;
     console.info("cat_photo_upload_path", { catId, pathname });
-    const blob = await put(pathname, file, { access: "public", contentType: fileType, addRandomSuffix: false });
+    let blob;
+    try {
+      blob = await put(pathname, file, { access: "public", token: blobToken, contentType: fileType, addRandomSuffix: false });
+    } catch (error) {
+      console.error("cat_photo_image_put_failed", { catId, pathname, details: errorDetails(error) });
+      return errorResponse("Image upload failed. Please try again.", "IMAGE_UPLOAD_FAILED", 500, errorDetails(error));
+    }
     console.info("cat_photo_image_put", { catId, pathname, outcome: "success" });
     const photo: UploadedCatPhoto = { id: crypto.randomUUID(), catId, url: blob.url, pathname: blob.pathname, createdAt: new Date().toISOString(), ...(optionalText("caption") ? { caption: optionalText("caption")! } : {}), ...(optionalText("note") ? { note: optionalText("note")! } : {}), ...(optionalText("location") ? { location: optionalText("location")! } : {}) };
-    try { await appendToManifest(catId, photo); }
+    try { await appendToManifest(catId, photo, blobToken); }
     catch (error) {
       console.error("cat_photo_manifest_append_failed", { catId, pathname, details: errorDetails(error) });
-      try { await del(blob.url); console.info("cat_photo_image_rollback", { catId, pathname, outcome: "success" }); }
+      try { await del(blob.url, { token: blobToken }); console.info("cat_photo_image_rollback", { catId, pathname, outcome: "success" }); }
       catch (rollbackError) { console.error("cat_photo_image_rollback_failed", { catId, pathname, details: errorDetails(rollbackError) }); }
-      return errorResponse("Manifest write failed. Please try again.", "MANIFEST_WRITE_FAILED", 500);
+      return errorResponse("Manifest write failed. Please try again.", "MANIFEST_WRITE_FAILED", 500, errorDetails(error));
     }
     return NextResponse.json({ photo }, { status: 201 });
-  } catch (error) { console.error("cat_photo_upload_failed", { details: errorDetails(error) }); return errorResponse("Upload failed. Please try again.", "UPLOAD_FAILED", 500); }
+  } catch (error) { console.error("cat_photo_upload_failed", { details: errorDetails(error) }); return errorResponse("Upload failed. Please try again.", "UPLOAD_FAILED", 500, errorDetails(error)); }
 }
