@@ -1,0 +1,22 @@
+# MewMew
+
+## Field Gallery uploads
+
+Connect a Vercel Blob store to the project and set this server environment variable before starting the app:
+
+```bash
+BLOB_READ_WRITE_TOKEN=
+```
+
+`BLOB_READ_WRITE_TOKEN` is used only by the server-side `/api/cat-photos` route; do not prefix it with `NEXT_PUBLIC_`.
+
+Uploaded images are stored publicly in Vercel Blob at paths such as:
+
+```text
+cat-photos/black-boss/1720000000000-yard-photo.jpg
+cat-photos/black-boss/manifest.json
+```
+
+Each cat’s `manifest.json` stores the photo URL, pathname, caption/note/location, and creation timestamp. There is no database or Supabase setup.
+
+To test, configure the variables, run `npm run dev`, open a cat profile, choose **Upload Photo**, optionally add a caption or note, and save. The image should appear in the Field Gallery and open in the existing lightbox.

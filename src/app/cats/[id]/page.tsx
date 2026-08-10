@@ -5,6 +5,8 @@ import { cats, getCatById } from "@/data/cats";
 import { SiteShell } from "@/components/SiteShell";
 import { PixelBadge, PixelPanel, PixelStatBlocks } from "@/components/PixelUI";
 import { PixelCatSprite } from "@/components/PixelCatSprite";
+import { CatFieldGallery } from "@/components/CatFieldGallery";
+import { getCatPhotos } from "@/data/catGallery";
 
 const labels = [
   ["CLOSENESS", "closeness"],
@@ -46,8 +48,10 @@ export default function CatProfile({ params }: { params: { id: string } }) {
         <div className="profile-hero__copy">
           <p className="profile-meta">MEWMEW CHARACTER · {cat.id.toUpperCase()}</p>
           <h1>{cat.name}</h1>
+          {cat.englishLabel && <p className="profile-nickname">{cat.englishLabel}</p>}
           <p className="profile-nickname">{cat.nickname}</p>
-          <p className="profile-oneliner">{cat.oneLiner}</p>
+          {(cat.alias ?? cat.nicknameEnglish) && <p className="profile-nickname">{cat.alias ?? cat.nicknameEnglish}</p>}
+          <p className="profile-oneliner">{cat.description ?? cat.oneLiner}</p>
           <div className="profile-status"><PixelBadge tone="mint">TODAY</PixelBadge><span>{cat.status}</span></div>
         </div>
       </section>
@@ -100,6 +104,8 @@ export default function CatProfile({ params }: { params: { id: string } }) {
           }) : <p className="relation-empty">No confirmed social ties yet. Keep observing.</p>}
         </div>
       </PixelPanel>
+
+      <CatFieldGallery catId={cat.id} photos={getCatPhotos(cat.id)} />
     </SiteShell>
   );
 }

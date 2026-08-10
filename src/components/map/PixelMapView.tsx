@@ -31,8 +31,7 @@ export function PixelMapView() {
     const canvas = canvasRef.current;
     if (!viewport || !canvas) return { minZoom: 0.7, maxX: 0, maxY: 0 };
 
-    const viewportWidth = viewport.clientWidth;
-    const viewportHeight = viewport.clientHeight;
+    const { width: viewportWidth, height: viewportHeight } = viewport.getBoundingClientRect();
     const baseWidth = canvas.offsetWidth;
     const baseHeight = canvas.offsetHeight;
     const minZoom = Math.max(0.7, viewportWidth / baseWidth, viewportHeight / baseHeight);
@@ -69,7 +68,13 @@ export function PixelMapView() {
   useEffect(() => {
     constrainView();
     window.addEventListener("resize", constrainView);
-    return () => window.removeEventListener("resize", constrainView);
+    const viewport = viewportRef.current;
+    const resizeObserver = viewport ? new ResizeObserver(constrainView) : null;
+    if (viewport) resizeObserver?.observe(viewport);
+    return () => {
+      window.removeEventListener("resize", constrainView);
+      resizeObserver?.disconnect();
+    };
   }, []);
 
   function resetMap() {

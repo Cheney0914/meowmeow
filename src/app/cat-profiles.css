@@ -1,2 +1,55 @@
 /* Provided transparent PNG portraits replace the former sprite-sheet crops. */
 .pixel-cat-sprite{background-image:none!important;object-fit:contain;object-position:center;image-rendering:pixelated;image-rendering:crisp-edges}
+
+/* Cat profile archive hierarchy: quiet hero, consistent document sections. */
+.page-wrap.profile-main{padding:24px var(--ds-space-6) calc(var(--bottom-nav-height) + var(--bottom-nav-safe) + 24px)!important;background:var(--ds-canvas)!important;color:var(--ds-ink)!important}
+.profile-main .back-link{display:inline-flex!important;align-items:center!important;gap:6px!important;margin:0 0 var(--ds-space-6)!important;color:var(--ds-ink)!important;font:10px/14px var(--ds-display)!important}
+.profile-main .profile-hero{display:grid!important;grid-template-columns:150px minmax(0,1fr)!important;gap:var(--ds-space-6)!important;align-items:center!important;margin:0 0 var(--ds-space-6)!important;padding:var(--ds-space-6)!important;background:var(--ds-paper)!important;color:var(--ds-ink)!important;border:1px solid var(--ds-rule)!important;border-radius:0!important;box-shadow:none!important}
+.profile-main .profile-avatar{display:grid!important;place-items:center!important;width:150px!important;height:150px!important;padding:0!important;overflow:visible!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.profile-main .profile-avatar .pixel-cat-sprite{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;background:transparent!important;image-rendering:pixelated!important}
+.profile-main .profile-hero__copy{max-width:none!important;padding:0!important;background:transparent!important}
+.profile-main .profile-meta{margin:0 0 var(--ds-space-2)!important;color:var(--ds-muted)!important;font:12px/16px var(--ds-mono)!important;letter-spacing:.08em!important}
+.profile-main .profile-hero h1{margin:0!important;color:var(--ds-ink)!important;font:32px/38px var(--ds-display)!important;letter-spacing:0!important;text-shadow:none!important}
+.profile-main .profile-nickname{margin:var(--ds-space-2) 0 0!important;color:var(--ds-ink)!important;font:12px/16px var(--ds-mono)!important}
+.profile-main .profile-oneliner{max-width:680px!important;margin:var(--ds-space-3) 0!important;color:var(--ds-ink)!important;font:12px/18px var(--ds-mono)!important}
+.profile-main .profile-status{display:inline-flex!important;align-items:center!important;gap:var(--ds-space-2)!important;padding:var(--ds-space-2)!important;background:var(--ds-paper)!important;color:var(--ds-ink)!important;border:1px solid var(--ds-rule)!important;border-radius:0!important;box-shadow:none!important;font:10px/14px var(--ds-mono)!important}
+.profile-main .profile-status .pixel-badge,.profile-main .profile-section .pixel-badge{padding:var(--ds-space-1) var(--ds-space-2)!important;background:var(--ds-paper)!important;color:var(--ds-ink)!important;border:1px solid var(--ds-rule)!important;border-radius:0!important;box-shadow:none!important;font:8px/12px var(--ds-mono)!important}
+
+.profile-main .profile-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:var(--ds-space-6)!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.profile-main .profile-grid:before{display:none!important}
+.profile-main .profile-section{position:relative!important;min-height:0!important;margin:0!important;padding:var(--ds-space-6) var(--ds-space-4) var(--ds-space-4)!important;background:var(--ds-paper)!important;color:var(--ds-ink)!important;border:1px solid var(--ds-rule)!important;border-radius:0!important;box-shadow:none!important}
+.profile-main .profile-section .pixel-panel__corner{display:none!important}
+.profile-main .profile-section .pixel-panel__ribbon{top:-11px!important;left:var(--ds-space-3)!important;margin:0!important;padding:2px var(--ds-space-2)!important;background:var(--ds-paper)!important;color:var(--ds-ink)!important;border:1px solid var(--ds-rule)!important;border-radius:0!important;box-shadow:none!important;font:8px/12px var(--ds-mono)!important}
+.profile-main .profile-section h2{margin:0 0 var(--ds-space-4)!important;color:var(--ds-ink)!important;font:16px/22px var(--ds-display)!important}
+.profile-main .profile-stats{display:grid!important;gap:var(--ds-space-3)!important;margin:0!important}
+.profile-main .profile-section .pixel-stat{grid-template-columns:96px 1fr!important;gap:var(--ds-space-2)!important}
+.profile-main .profile-section .pixel-stat>span{color:var(--ds-muted)!important;font:8px/12px var(--ds-mono)!important}
+.profile-main .profile-section .pixel-stat>div{gap:3px!important}
+.profile-main .profile-section .pixel-stat i{width:10px!important;height:10px!important;border:1px solid var(--ds-rule)!important;border-radius:0!important;background:var(--ds-paper)!important}
+.profile-main .profile-section .pixel-stat i.is-filled{background:var(--ds-ink)!important}
+.profile-main .rarity-row{display:grid!important;grid-template-columns:1fr auto!important;gap:var(--ds-space-2)!important;margin-top:var(--ds-space-4)!important;padding-top:var(--ds-space-3)!important;border-top:1px solid var(--ds-rule)!important;color:var(--ds-muted)!important;font:8px/12px var(--ds-mono)!important}
+.profile-main .rarity-row small{grid-column:1/-1!important;color:var(--ds-muted)!important}
+.profile-main .tags{display:flex!important;flex-wrap:wrap!important;gap:var(--ds-space-2)!important;margin:0!important}
+.profile-main .detail-label{margin:var(--ds-space-6) 0 var(--ds-space-2)!important;color:var(--ds-muted)!important;font:8px/12px var(--ds-mono)!important}
+.profile-main .location-list{display:flex!important;flex-wrap:wrap!important;gap:var(--ds-space-2)!important}
+.profile-main .location-list span{display:inline-flex!important;align-items:center!important;gap:4px!important;padding:var(--ds-space-1) var(--ds-space-2)!important;background:var(--ds-paper)!important;color:var(--ds-ink)!important;border:1px solid var(--ds-rule)!important;font:9px/13px var(--ds-mono)!important}
+.profile-main .distance-tip{margin:0 0 var(--ds-space-4)!important;padding:0!important;background:transparent!important;color:var(--ds-ink)!important;border:0!important;font:11px/17px var(--ds-mono)!important}
+.profile-main .do-dont{display:grid!important;grid-template-columns:1fr 1fr!important;gap:var(--ds-space-4)!important;color:var(--ds-ink)!important;font:10px/16px var(--ds-mono)!important}
+.profile-main .do-dont b{color:var(--ds-ink)!important;font:8px/12px var(--ds-display)!important}
+.profile-main .do-dont ul{margin:var(--ds-space-2) 0 0!important;padding:0!important;list-style:none!important}
+.profile-main .do-dont li{margin:0 0 var(--ds-space-1)!important;color:var(--ds-ink)!important}
+.profile-main .field-notes ul{display:grid!important;gap:var(--ds-space-2)!important;margin:0!important;padding:0!important;list-style:none!important;color:var(--ds-ink)!important;font:11px/17px var(--ds-mono)!important}
+.profile-main .field-notes li{padding-left:var(--ds-space-3)!important;border-left:1px solid var(--ds-rule)!important}
+
+.profile-main .relations,.profile-main .gallery{margin-top:var(--ds-space-6)!important}
+.profile-main .relations>div{display:grid!important;gap:0!important}
+.profile-main .relation-line{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:var(--ds-space-2)!important;padding:var(--ds-space-3) 0!important;color:var(--ds-ink)!important;border-bottom:1px solid var(--ds-rule)!important;font:10px/14px var(--ds-mono)!important}
+.profile-main .relation-line:last-child{border-bottom:0!important}
+.profile-main .relation-line strong,.profile-main .relation-line em{color:var(--ds-ink)!important;font:9px/13px var(--ds-mono)!important}
+.profile-main .relation-line em{font-style:normal!important}
+.profile-main .relation-line>a{display:inline-flex!important;align-items:center!important;gap:4px!important;padding:2px 4px!important;background:var(--ds-paper)!important;color:var(--ds-ink)!important;border:1px solid var(--ds-rule)!important;border-radius:0!important;box-shadow:none!important;font:9px/13px var(--ds-mono)!important}
+.profile-main .relation-line>a:hover{background:var(--ds-canvas)!important;transform:translate(-1px,-1px)!important;box-shadow:1px 1px 0 var(--ds-ink)!important}
+.profile-main .relation-line small{flex-basis:100%!important;margin-top:2px!important;color:var(--ds-muted)!important;font:9px/13px var(--ds-mono)!important}
+.profile-main .relation-empty{margin:0!important;color:var(--ds-muted)!important;font:11px/16px var(--ds-mono)!important}
+
+@media(max-width:639px){.page-wrap.profile-main{padding:20px var(--ds-space-4) calc(var(--bottom-nav-height) + var(--bottom-nav-safe) + 24px)!important}.profile-main .profile-hero{grid-template-columns:112px minmax(0,1fr)!important;gap:var(--ds-space-3)!important;padding:var(--ds-space-4)!important}.profile-main .profile-avatar{width:112px!important;height:112px!important}.profile-main .profile-meta{font-size:10px!important;line-height:14px!important}.profile-main .profile-hero h1{font-size:22px!important;line-height:28px!important}.profile-main .profile-nickname{font-size:10px!important;line-height:14px!important}.profile-main .profile-oneliner{font-size:10px!important;line-height:15px!important}.profile-main .profile-status{font-size:8px!important;line-height:12px!important}.profile-main .profile-grid{grid-template-columns:1fr!important;gap:var(--ds-space-6)!important}.profile-main .profile-section{padding:var(--ds-space-6) var(--ds-space-3) var(--ds-space-3)!important}.profile-main .profile-section h2{font-size:14px!important;line-height:20px!important}.profile-main .profile-section .pixel-stat{grid-template-columns:82px 1fr!important}.profile-main .do-dont{grid-template-columns:1fr!important;gap:var(--ds-space-3)!important}.profile-main .relation-line{gap:4px!important;font-size:8px!important}.profile-main .relation-line strong,.profile-main .relation-line em,.profile-main .relation-line>a{font-size:8px!important;line-height:12px!important}.profile-main .relation-line small{font-size:8px!important;line-height:12px!important}}

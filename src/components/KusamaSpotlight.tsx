@@ -17,14 +17,9 @@ export function KusamaSpotlight() {
       <div className="mewmew-intro__content">
         <section className="mewmew-cast" aria-label="Eight resident cats">
           <p className="mewmew-cast__label">RESIDENTS / 08</p>
-          <i className="mewmew-cast__deco mewmew-cast__deco--paw" aria-hidden>● ●<br />● ●</i>
-          <i className="mewmew-cast__deco mewmew-cast__deco--star" aria-hidden>✦</i>
-          <i className="mewmew-cast__deco mewmew-cast__deco--flower" aria-hidden>✿</i>
-          <div className="mewmew-cast__tiles" aria-hidden />
           {cats.map((cat) => (
             <div className={`mewmew-cast__cat mewmew-cast__cat--${cat.id}`} key={cat.id}>
               <PixelCatSprite id={cat.id} name={cat.name} />
-              <span>{cat.name}</span>
             </div>
           ))}
         </section>
