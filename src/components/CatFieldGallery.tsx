@@ -14,7 +14,7 @@ const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const heicImageTypes = new Set(["image/heic", "image/heif"]);
 
 type UploadedPhoto = { id: string; catId: string; url: string; caption?: string; note?: string; location?: string; createdAt: string };
-type UploadError = { error?: unknown; code?: unknown };
+type UploadError = { error?: unknown; code?: unknown; details?: unknown };
 type QueueStatus = "pending" | "uploading" | "saved" | "failed";
 type QueuePhoto = { id: string; file: File; status: QueueStatus; error?: string };
 
@@ -24,12 +24,10 @@ const timestampFor = (photo: CatPhoto) => Date.parse(photo.observedAt ?? photo.d
 const queueId = () => crypto.randomUUID();
 
 function errorMessageFor(payload: UploadError) {
-  if (typeof payload.error === "string") return payload.error;
-  if (payload.code === "BLOB_TOKEN_MISSING") return "Photo uploads are not configured. Please contact the site owner.";
-  if (payload.code === "HEIC_UNSUPPORTED") return "HEIC photos are not supported yet. Please convert to JPG/PNG/WebP before uploading.";
-  if (payload.code === "FILE_TOO_LARGE") return "File is larger than 12MB. Please choose a smaller photo.";
-  if (payload.code === "MANIFEST_WRITE_FAILED") return "Manifest write failed. Please try again.";
-  return "Upload failed. Please try again.";
+  const message = typeof payload.error === "string" ? payload.error : "Upload failed. Please try again.";
+  const code = typeof payload.code === "string" ? payload.code : "UNKNOWN_UPLOAD_FAILED";
+  const details = typeof payload.details === "string" && payload.details ? ` ${payload.details}` : "";
+  return `${message} [${code}]${details}`;
 }
 
 function sourceError(file: File) {
@@ -169,7 +167,7 @@ export function CatFieldGallery({ catId, photos }: { catId: string; photos: CatP
     if (!activePhoto?.uploaded || !window.confirm("Delete this field photo?")) return;
     setIsDeleting(true);
     try {
-      const response = await fetch("/api/cat-photos", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ catId, photoId: activePhoto.id, uploadPasscode }) });
+      const response = await fetch("/api/cat-photos", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ catId, photoId: activePhoto.id }) });
       const payload = await response.json().catch(() => ({})) as UploadError;
       if (!response.ok) throw new Error(errorMessageFor(payload));
       close();

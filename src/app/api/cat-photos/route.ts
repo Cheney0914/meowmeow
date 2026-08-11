@@ -186,18 +186,19 @@ export async function DELETE(request: Request) {
 
   let body: { catId?: unknown; photoId?: unknown };
   try { body = await request.json(); }
-  catch { return errorResponse("A valid delete request is required.", "INVALID_DELETE_REQUEST", 400); }
+  catch (error) { return errorResponse("Unable to process the delete request.", "UNKNOWN_DELETE_FAILED", 400, errorDetails(error)); }
 
   const catId = typeof body.catId === "string" ? body.catId : "";
   const photoId = typeof body.photoId === "string" ? body.photoId : "";
   if (!catId || !hasCat(catId)) return errorResponse("A valid catId is required.", "INVALID_CAT_ID", 400);
-  if (!photoId) return errorResponse("A valid photoId is required.", "INVALID_PHOTO_ID", 400);
+  if (!photoId) return errorResponse("Photo not found.", "PHOTO_NOT_FOUND", 404);
 
   try {
     const { photos } = await readManifest(catId, blobToken, true);
     const photo = photos.find((entry) => entry.id === photoId);
-    if (!photo) return errorResponse("This uploaded photo was not found.", "PHOTO_NOT_FOUND", 404);
-    if (!photo.pathname || !photo.pathname.startsWith(`cat-photos/${catId}/`) || photo.pathname === manifestPathFor(catId)) {
+    if (!photo || photo.catId !== catId) return errorResponse("Photo not found.", "PHOTO_NOT_FOUND", 404);
+    const catPhotoPrefix = `cat-photos/${catId}/`;
+    if (!photo.pathname || !photo.pathname.startsWith(catPhotoPrefix) || photo.pathname === manifestPathFor(catId)) {
       return errorResponse("This photo has an invalid storage path.", "INVALID_PHOTO_PATH", 400);
     }
 
@@ -205,19 +206,22 @@ export async function DELETE(request: Request) {
       await del(photo.pathname, { token: blobToken });
       console.info("cat_photo_blob_delete", { catId, photoId, pathname: photo.pathname, outcome: "success" });
     } catch (error) {
-      console.error("cat_photo_blob_delete_failed", { catId, photoId, pathname: photo.pathname, details: errorDetails(error) });
-      return errorResponse("Unable to delete the photo file. Please try again.", "BLOB_DELETE_FAILED", 500);
+      const details = errorDetails(error);
+      console.error("cat_photo_blob_delete_failed", { catId, photoId, pathname: photo.pathname, details });
+      return errorResponse("Unable to delete the photo file. Please try again.", "BLOB_DELETE_FAILED", 500, details);
     }
 
     try { await removeFromManifest(catId, photoId, blobToken); }
     catch (error) {
-      console.error("cat_photo_manifest_remove_failed", { catId, photoId, details: errorDetails(error) });
-      return errorResponse("Manifest write failed. Please try again.", "MANIFEST_DELETE_FAILED", 500);
+      const details = errorDetails(error);
+      console.error("cat_photo_manifest_remove_failed", { catId, photoId, details });
+      return errorResponse("Manifest write failed. Please try again.", "MANIFEST_WRITE_FAILED", 500, details);
     }
-    return NextResponse.json({ success: true, photoId });
+    return NextResponse.json({ ok: true, deletedPhotoId: photoId });
   } catch (error) {
-    console.error("cat_photo_delete_failed", { catId, photoId, details: errorDetails(error) });
-    return errorResponse("Unable to delete this field photo. Please try again.", "DELETE_FAILED", 500);
+    const details = errorDetails(error);
+    console.error("cat_photo_delete_failed", { catId, photoId, details });
+    return errorResponse("Unable to delete this field photo. Please try again.", "UNKNOWN_DELETE_FAILED", 500, details);
   }
 }
 
