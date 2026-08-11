@@ -25,10 +25,18 @@ To test, configure the variables, run `npm run dev`, open a cat profile, choose 
 
 ## Codex safe push
 
-Set `GITHUB_TOKEN` as a Codex environment variable or secret, then run:
+The safe-push script builds the app, rejects secret/generated files in Git status, checks that local `HEAD` contains the latest `origin/main`, and pushes with token-based Basic authentication. It does not require `gh` or Homebrew.
+
+Configure `GITHUB_TOKEN` so Codex injects it into the shell environment:
+
+- In Codex cloud, open **Codex settings → Environments**, select this project's environment, and add `GITHUB_TOKEN` under **Environment variables**.
+- Do not use the Codex cloud **Secrets** field for this script. [Codex cloud environment documentation](https://learn.chatgpt.com/docs/environments/cloud-environment) says secrets are available only to setup scripts and are removed before the agent phase; this push script needs the variable during the agent phase.
+- In a local or managed Codex environment, store the token in its environment/secrets configuration so it is exposed to the project shell as `GITHUB_TOKEN`. Restart the task or environment if required for the new variable to take effect.
+
+Run:
 
 ```bash
 ./scripts/safe-push.sh
 ```
 
-The script verifies that `main` is current with `origin/main` before pushing and refuses to push if the remote needs a rebase. Do not put `GITHUB_TOKEN` in `.env.local`, and never commit the token.
+Never put the `GITHUB_TOKEN` value in `.env`, `.env.local`, source files, documentation, or command output. Never commit or share the token.

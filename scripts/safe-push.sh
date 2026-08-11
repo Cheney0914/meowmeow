@@ -1,46 +1,36 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
 
-readonly EXPECTED_BRANCH="main"
-readonly EXPECTED_REMOTE="https://github.com/Cheney0914/meowmeow.git"
-readonly PROTECTED_PATHS=(.env .env.local node_modules .next)
+if [ -z "${GITHUB_TOKEN:-}" ]; then
+  echo "ERROR: GITHUB_TOKEN is missing."
+  exit 1
+fi
 
-fail() {
-  printf 'Error: %s\n' "$*" >&2
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+  echo "ERROR: Run this script from inside the project repository."
   exit 1
 }
-
-[[ -n "${GITHUB_TOKEN:-}" ]] || fail "GITHUB_TOKEN must be set."
-
-repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" \
-  || fail "Run this script from inside a Git repository."
 cd "$repo_root"
 
-current_branch="$(git branch --show-current)"
-[[ "$current_branch" == "$EXPECTED_BRANCH" ]] \
-  || fail "Current branch is '$current_branch'; switch to '$EXPECTED_BRANCH' before pushing."
+npm run build
 
-if [[ -n "$(git ls-files -- "${PROTECTED_PATHS[@]}")" ]]; then
-  fail "Protected paths (.env, .env.local, node_modules, .next) must not be tracked."
+git_status="$(git status --short)"
+if printf '%s\n' "$git_status" | grep -E '(^|[[:space:]])(\.env$|\.env\.local$|node_modules/|\.next/)'; then
+  echo "ERROR: secret/generated files detected in git status."
+  printf '%s\n' "$git_status"
+  exit 1
 fi
 
-if ! git diff --cached --quiet -- "${PROTECTED_PATHS[@]}"; then
-  fail "Protected paths (.env, .env.local, node_modules, .next) must not be staged."
-fi
+AUTH_HEADER=$(printf "x-access-token:%s" "$GITHUB_TOKEN" | base64 | tr -d '\n')
 
-if git remote get-url origin >/dev/null 2>&1; then
-  git remote set-url origin "$EXPECTED_REMOTE"
-else
-  git remote add origin "$EXPECTED_REMOTE"
-fi
-
-git -c http.extraHeader="Authorization: Bearer ${GITHUB_TOKEN}" fetch origin main
+git -c http.extraHeader="Authorization: Basic ${AUTH_HEADER}" fetch origin main
 
 if ! git merge-base --is-ancestor origin/main HEAD; then
-  fail "origin/main has commits missing from local HEAD. Rebase onto origin/main before pushing."
+  echo "ERROR: origin/main has commits not in local HEAD. Rebase before pushing."
+  exit 1
 fi
 
-git -c http.extraHeader="Authorization: Bearer ${GITHUB_TOKEN}" push origin HEAD:main
+git -c http.extraHeader="Authorization: Basic ${AUTH_HEADER}" push origin HEAD:main
 
-printf 'Pushed commit: %s\n' "$(git rev-parse HEAD)"
+printf 'Final commit: %s\n' "$(git rev-parse HEAD)"
+git log --oneline -3
