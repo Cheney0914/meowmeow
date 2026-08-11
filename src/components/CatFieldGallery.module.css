@@ -20,8 +20,17 @@
 .fileInput { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; clip-path: inset(50%); }
 .uploadFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-2); }
 .uploadFields input { min-width: 0; padding: var(--ds-space-2); border: 1px solid var(--ds-rule); background: var(--ds-paper); color: var(--ds-ink); font: 10px/15px var(--ds-mono); }
+.passcodeLabel { display: grid; gap: var(--ds-space-1); color: var(--ds-muted); font: 10px/15px var(--ds-mono); }
 .uploadActions { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); }
 .message { margin: 0; color: var(--ds-muted); font: 10px/15px var(--ds-mono); }
+
+.queue { display: grid; gap: var(--ds-space-1); color: var(--ds-muted); font: 10px/15px var(--ds-mono); }
+.queue p, .queue ul, .queue li { margin: 0; padding: 0; }
+.queue ul { display: grid; gap: var(--ds-space-1); list-style: none; }
+.queue li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ds-space-2); }
+.queue li span, .queue li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue li small { grid-column: 1 / -1; color: var(--ds-muted); }
+.queue strong { color: var(--ds-ink); font-weight: inherit; text-transform: uppercase; }
 
 .summary {
   display: grid;
@@ -57,7 +66,9 @@
 
 .thumbnail:focus-visible,
 .close:focus-visible,
-.nav:focus-visible {
+.nav:focus-visible,
+.delete:focus-visible,
+.edit:focus-visible {
   outline: 2px solid var(--ds-ink);
   outline-offset: 3px;
 }
@@ -86,11 +97,14 @@
 
 .viewerHeader {
   display: flex;
+  gap: var(--ds-space-2);
   justify-content: flex-end;
 }
 
 .close,
-.nav {
+.nav,
+.delete,
+.edit {
   display: grid;
   place-items: center;
   border: 1px solid #fff;
@@ -102,6 +116,20 @@
 .close {
   width: 36px;
   height: 36px;
+}
+
+.delete {
+  min-width: 72px;
+  height: 36px;
+  padding: 0 var(--ds-space-2);
+  font: 10px/1 var(--ds-mono);
+}
+
+.edit {
+  min-width: 72px;
+  height: 36px;
+  padding: 0 var(--ds-space-2);
+  font: 10px/1 var(--ds-mono);
 }
 
 .imageArea {
@@ -134,6 +162,32 @@
 
 .viewerInfo p {
   margin: 0;
+}
+
+.editForm {
+  display: grid;
+  gap: var(--ds-space-2);
+}
+
+.editForm input,
+.editForm textarea {
+  width: 100%;
+  padding: var(--ds-space-2);
+  border: 1px solid #fff;
+  background: transparent;
+  color: #fff;
+  font: 10px/15px var(--ds-mono);
+}
+
+.editForm textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.editForm div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
 }
 
 .caption {

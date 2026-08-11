@@ -6,9 +6,11 @@ Connect a Vercel Blob store to the project and set this server environment varia
 
 ```bash
 BLOB_READ_WRITE_TOKEN=
+MEWMEW_UPLOAD_PASSCODE=
 ```
 
 `BLOB_READ_WRITE_TOKEN` is used only by the server-side `/api/cat-photos` route; do not prefix it with `NEXT_PUBLIC_`.
+`MEWMEW_UPLOAD_PASSCODE` protects upload, edit, and delete requests. In local development it may be omitted (with a server warning); set it for production.
 
 Uploaded images are stored publicly in Vercel Blob at paths such as:
 

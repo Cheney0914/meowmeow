@@ -8,6 +8,7 @@ export type CatPhoto = {
   location?: string;
   note?: string;
   thumbnailFit?: "contain" | "cover";
+  uploaded?: boolean;
 };
 
 // Add verified field observations here only after their image assets are placed
