@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { BlobPreconditionFailedError, del, get, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
 import { cats } from "@/data/cats";
 
 const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -34,10 +34,10 @@ async function readManifest(catId: string, blobToken: string, debug = false) {
   const pathname = manifestPathFor(catId);
   try {
     const result = await get(pathname, { access: "public", token: blobToken, useCache: false });
-    if (!result || result.statusCode !== 200) { if (debug) console.info("cat_photo_manifest_read", { catId, pathname, outcome: "missing" }); return { photos: [] as UploadedCatPhoto[], etag: undefined, exists: false }; }
+    if (!result || result.statusCode !== 200) { if (debug) console.info("cat_photo_manifest_read", { catId, pathname, outcome: "missing" }); return { photos: [] as UploadedCatPhoto[], exists: false }; }
     const photos = asPhotos(await new Response(result.stream).json(), catId);
     if (debug) console.info("cat_photo_manifest_read", { catId, pathname, outcome: "success", photoCount: photos.length });
-    return { photos, etag: result.blob.etag, exists: true };
+    return { photos, exists: true };
   } catch (error) {
     const details = errorDetails(error);
     if (debug) console.error("cat_photo_manifest_read_failed", { catId, pathname, details });
@@ -48,15 +48,15 @@ async function readManifest(catId: string, blobToken: string, debug = false) {
 async function appendToManifest(catId: string, photo: UploadedCatPhoto, blobToken: string) {
   const pathname = manifestPathFor(catId);
   for (let attempt = 0; attempt < maxManifestWriteAttempts; attempt += 1) {
-    const { photos, etag, exists } = await readManifest(catId, blobToken, true);
+    const { photos, exists } = await readManifest(catId, blobToken, true);
     try {
-      await put(pathname, JSON.stringify([...photos, photo]), { access: "public", token: blobToken, contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, ...(etag ? { ifMatch: etag } : {}) });
+      await put(pathname, JSON.stringify([...photos, photo]), { access: "public", token: blobToken, contentType: "application/json", addRandomSuffix: false, allowOverwrite: true });
       console.info("cat_photo_manifest_write", { catId, pathname, outcome: "success", existed: exists, attempt: attempt + 1 });
       return;
     } catch (error) {
       const details = errorDetails(error);
       console.error("cat_photo_manifest_write_failed", { catId, pathname, attempt: attempt + 1, details });
-      if (error instanceof BlobPreconditionFailedError && attempt < maxManifestWriteAttempts - 1) continue;
+      if (attempt < maxManifestWriteAttempts - 1) continue;
       throw new ManifestWriteError(details);
     }
   }
@@ -65,18 +65,18 @@ async function appendToManifest(catId: string, photo: UploadedCatPhoto, blobToke
 async function removeFromManifest(catId: string, photoId: string, blobToken: string) {
   const pathname = manifestPathFor(catId);
   for (let attempt = 0; attempt < maxManifestWriteAttempts; attempt += 1) {
-    const { photos, etag } = await readManifest(catId, blobToken, true);
+    const { photos } = await readManifest(catId, blobToken, true);
     const remainingPhotos = photos.filter((photo) => photo.id !== photoId);
     if (remainingPhotos.length === photos.length) return;
     try {
       await put(pathname, JSON.stringify(remainingPhotos), {
-        access: "public", token: blobToken, contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, ...(etag ? { ifMatch: etag } : {}),
+        access: "public", token: blobToken, contentType: "application/json", addRandomSuffix: false, allowOverwrite: true,
       });
       console.info("cat_photo_manifest_delete", { catId, pathname, photoId, outcome: "success", attempt: attempt + 1 });
       return;
     } catch (error) {
       console.error("cat_photo_manifest_delete_failed", { catId, pathname, photoId, attempt: attempt + 1, details: errorDetails(error) });
-      if (error instanceof BlobPreconditionFailedError && attempt < maxManifestWriteAttempts - 1) continue;
+      if (attempt < maxManifestWriteAttempts - 1) continue;
       throw error;
     }
   }
@@ -85,7 +85,7 @@ async function removeFromManifest(catId: string, photoId: string, blobToken: str
 async function updateManifestPhoto(catId: string, photoId: string, updates: { caption?: unknown; note?: unknown; location?: unknown }, blobToken: string) {
   const pathname = manifestPathFor(catId);
   for (let attempt = 0; attempt < maxManifestWriteAttempts; attempt += 1) {
-    const { photos, etag } = await readManifest(catId, blobToken, true);
+    const { photos } = await readManifest(catId, blobToken, true);
     const index = photos.findIndex((photo) => photo.id === photoId);
     if (index === -1) return null;
     const existing = photos[index];
@@ -104,13 +104,13 @@ async function updateManifestPhoto(catId: string, photoId: string, updates: { ca
     nextPhotos[index] = updated;
     try {
       await put(pathname, JSON.stringify(nextPhotos), {
-        access: "public", token: blobToken, contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, ...(etag ? { ifMatch: etag } : {}),
+        access: "public", token: blobToken, contentType: "application/json", addRandomSuffix: false, allowOverwrite: true,
       });
       console.info("cat_photo_manifest_patch", { catId, photoId, outcome: "success", attempt: attempt + 1 });
       return updated;
     } catch (error) {
       console.error("cat_photo_manifest_patch_failed", { catId, photoId, attempt: attempt + 1, details: errorDetails(error) });
-      if (error instanceof BlobPreconditionFailedError && attempt < maxManifestWriteAttempts - 1) continue;
+      if (attempt < maxManifestWriteAttempts - 1) continue;
       throw error;
     }
   }

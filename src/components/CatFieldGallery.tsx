@@ -136,6 +136,7 @@ export function CatFieldGallery({ catId, photos }: { catId: string; photos: CatP
     if (!pending.length) { setMessage(queue.length ? "No eligible photos are ready to upload." : "Choose photos to upload."); return; }
     setIsUploading(true); setMessage(null);
     const saved: CatPhoto[] = [];
+    const failureMessages: string[] = [];
     let failed = queue.filter((item) => item.status === "failed").length;
     for (const item of pending) {
       updateQueue(item.id, { status: "uploading", error: undefined });
@@ -152,13 +153,15 @@ export function CatFieldGallery({ catId, photos }: { catId: string; photos: CatP
         updateQueue(item.id, { status: "saved" });
       } catch (error) {
         failed += 1;
-        updateQueue(item.id, { status: "failed", error: error instanceof Error ? error.message : "Upload failed. Please try again." });
+        const failureMessage = error instanceof Error ? error.message : "Upload failed. Please try again. [UNKNOWN_UPLOAD_FAILED]";
+        failureMessages.push(failureMessage);
+        updateQueue(item.id, { status: "failed", error: failureMessage });
       }
     }
     if (saved.length) setUploadedPhotos((current) => [...saved, ...current.filter((photo) => !saved.some((created) => created.id === photo.id))]);
     if (saved.length && uploadPasscode) window.sessionStorage.setItem(uploadPasscodeStorageKey, uploadPasscode);
     form.reset();
-    setMessage(`${saved.length} photo${saved.length === 1 ? "" : "s"} saved, ${failed} failed.`);
+    setMessage(`${saved.length} photo${saved.length === 1 ? "" : "s"} saved, ${failed} failed.${failureMessages[0] ? ` ${failureMessages[0]}` : ""}`);
     await loadUploadedPhotos(saved.length > 0);
     setIsUploading(false);
   };
