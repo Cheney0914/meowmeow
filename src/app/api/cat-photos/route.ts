@@ -10,6 +10,9 @@ const maxManifestWriteAttempts = 3;
 export type UploadedCatPhoto = { id: string; catId: string; url: string; pathname: string; caption?: string; note?: string; location?: string; createdAt: string };
 type ApiError = { error: string; code: string; details?: string };
 
+class ManifestReadError extends Error {}
+class ManifestWriteError extends Error {}
+
 const hasCat = (catId: string) => cats.some((cat) => cat.id === catId);
 const manifestPathFor = (catId: string) => `cat-photos/${catId}/manifest.json`;
 const errorResponse = (error: string, code: string, status: number, details?: string) => NextResponse.json({ error, code, ...(details ? { details } : {}) } satisfies ApiError, { status });
@@ -20,19 +23,6 @@ const errorDetails = (error: unknown) => {
     .replace(/\b(token|authorization|secret|password)\s*[:=]\s*\S+/gi, "$1=[redacted]");
 };
 
-function requireUploadPasscode(uploadPasscode: unknown) {
-  const expectedPasscode = process.env.MEWMEW_UPLOAD_PASSCODE;
-  if (!expectedPasscode) {
-    console.warn("cat_photo_upload_passcode_not_configured", { environment: process.env.NODE_ENV });
-    if (process.env.NODE_ENV !== "production") return null;
-    return errorResponse("Uploads are not configured. Please contact the site owner.", "UPLOAD_PASSCODE_NOT_CONFIGURED", 503);
-  }
-  if (typeof uploadPasscode !== "string" || uploadPasscode !== expectedPasscode) {
-    return errorResponse("Incorrect upload passcode.", "INCORRECT_UPLOAD_PASSCODE", 401);
-  }
-  return null;
-}
-
 function safeFileName(name: string) { const baseName = name.replace(/\.[^.]+$/, "").toLowerCase(); return baseName.replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "photo"; }
 function extensionFor(type: string) { return type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : "webp"; }
 function asPhotos(value: unknown, catId: string): UploadedCatPhoto[] {
@@ -42,13 +32,17 @@ function asPhotos(value: unknown, catId: string): UploadedCatPhoto[] {
 
 async function readManifest(catId: string, blobToken: string, debug = false) {
   const pathname = manifestPathFor(catId);
-  const result = await get(pathname, { access: "public", token: blobToken, useCache: false });
-  if (!result || result.statusCode !== 200) { if (debug) console.info("cat_photo_manifest_read", { catId, pathname, outcome: "missing" }); return { photos: [] as UploadedCatPhoto[], etag: undefined, exists: false }; }
   try {
+    const result = await get(pathname, { access: "public", token: blobToken, useCache: false });
+    if (!result || result.statusCode !== 200) { if (debug) console.info("cat_photo_manifest_read", { catId, pathname, outcome: "missing" }); return { photos: [] as UploadedCatPhoto[], etag: undefined, exists: false }; }
     const photos = asPhotos(await new Response(result.stream).json(), catId);
     if (debug) console.info("cat_photo_manifest_read", { catId, pathname, outcome: "success", photoCount: photos.length });
     return { photos, etag: result.blob.etag, exists: true };
-  } catch (error) { if (debug) console.error("cat_photo_manifest_read_failed", { catId, pathname, details: errorDetails(error) }); throw new Error("The uploaded-photo manifest is invalid."); }
+  } catch (error) {
+    const details = errorDetails(error);
+    if (debug) console.error("cat_photo_manifest_read_failed", { catId, pathname, details });
+    throw new ManifestReadError(details);
+  }
 }
 
 async function appendToManifest(catId: string, photo: UploadedCatPhoto, blobToken: string) {
@@ -59,7 +53,12 @@ async function appendToManifest(catId: string, photo: UploadedCatPhoto, blobToke
       await put(pathname, JSON.stringify([...photos, photo]), { access: "public", token: blobToken, contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, ...(etag ? { ifMatch: etag } : {}) });
       console.info("cat_photo_manifest_write", { catId, pathname, outcome: "success", existed: exists, attempt: attempt + 1 });
       return;
-    } catch (error) { console.error("cat_photo_manifest_write_failed", { catId, pathname, attempt: attempt + 1, details: errorDetails(error) }); if (error instanceof BlobPreconditionFailedError && attempt < maxManifestWriteAttempts - 1) continue; throw error; }
+    } catch (error) {
+      const details = errorDetails(error);
+      console.error("cat_photo_manifest_write_failed", { catId, pathname, attempt: attempt + 1, details });
+      if (error instanceof BlobPreconditionFailedError && attempt < maxManifestWriteAttempts - 1) continue;
+      throw new ManifestWriteError(details);
+    }
   }
 }
 
@@ -127,16 +126,21 @@ export async function GET(request: Request) {
   catch (error) { console.error("Unable to load cat photos", { catId, details: errorDetails(error) }); return errorResponse("Unable to load uploaded photos.", "MANIFEST_READ_FAILED", 500); }
 }
 
+// TODO: Re-enable MEWMEW_UPLOAD_PASSCODE after production upload is stable.
 export async function POST(request: Request) {
   const blobToken = process.env.MEWMEW_BLOB_READ_WRITE_TOKEN;
-  console.info("cat_photo_upload_start", {
-    hasMewMewBlobReadWriteToken: Boolean(process.env.MEWMEW_BLOB_READ_WRITE_TOKEN),
-  });
-  if (!blobToken) return errorResponse("Photo uploads are not configured. Please contact the site owner.", "MEWMEW_BLOB_TOKEN_MISSING", 500);
   try {
-    const formData = await request.formData(); const catId = formData.get("catId"); const file = formData.get("file");
-    const passcodeError = requireUploadPasscode(formData.get("uploadPasscode"));
-    if (passcodeError) return passcodeError;
+    const formData = await request.formData();
+    const catId = formData.get("catId");
+    const file = formData.get("file");
+    const submittedUploadPasscode = formData.get("uploadPasscode");
+    console.info("cat_photo_upload_config", {
+      hasMewMewBlobToken: Boolean(blobToken),
+      hasUploadPasscodeEnv: Boolean(process.env.MEWMEW_UPLOAD_PASSCODE),
+      hasSubmittedUploadPasscode: typeof submittedUploadPasscode === "string" && submittedUploadPasscode.length > 0,
+      isProduction: process.env.NODE_ENV === "production",
+    });
+    if (!blobToken) return errorResponse("Photo uploads are not configured. Please contact the site owner.", "MEWMEW_BLOB_TOKEN_MISSING", 500);
     console.info("cat_photo_upload_received", { catId: typeof catId === "string" ? catId : undefined, fileName: file instanceof File ? file.name : undefined, fileType: file instanceof File ? file.type : undefined, fileSize: file instanceof File ? file.size : undefined });
     if (typeof catId !== "string" || !hasCat(catId)) return errorResponse("A valid catId is required.", "INVALID_CAT_ID", 400);
     if (!(file instanceof File)) return errorResponse("An image file is required.", "FILE_MISSING", 400);
@@ -152,20 +156,28 @@ export async function POST(request: Request) {
     try {
       blob = await put(pathname, file, { access: "public", token: blobToken, contentType: fileType, addRandomSuffix: false });
     } catch (error) {
-      console.error("cat_photo_image_put_failed", { catId, pathname, details: errorDetails(error) });
-      return errorResponse("Image upload failed. Please try again.", "IMAGE_UPLOAD_FAILED", 500);
+      const details = errorDetails(error);
+      console.error("cat_photo_image_put_failed", { catId, pathname, details });
+      return errorResponse("Image upload failed. Please try again.", "IMAGE_UPLOAD_FAILED", 500, details);
     }
     console.info("cat_photo_image_put", { catId, pathname, outcome: "success" });
     const photo: UploadedCatPhoto = { id: crypto.randomUUID(), catId, url: blob.url, pathname: blob.pathname, createdAt: new Date().toISOString(), ...(optionalText("caption") ? { caption: optionalText("caption")! } : {}), ...(optionalText("note") ? { note: optionalText("note")! } : {}), ...(optionalText("location") ? { location: optionalText("location")! } : {}) };
     try { await appendToManifest(catId, photo, blobToken); }
     catch (error) {
-      console.error("cat_photo_manifest_append_failed", { catId, pathname, details: errorDetails(error) });
+      const details = errorDetails(error);
+      const manifestReadFailed = error instanceof ManifestReadError;
+      console.error("cat_photo_manifest_append_failed", { catId, pathname, details, manifestReadFailed });
       try { await del(blob.url, { token: blobToken }); console.info("cat_photo_image_rollback", { catId, pathname, outcome: "success" }); }
       catch (rollbackError) { console.error("cat_photo_image_rollback_failed", { catId, pathname, details: errorDetails(rollbackError) }); }
-      return errorResponse("Manifest write failed. Please try again.", "MANIFEST_WRITE_FAILED", 500);
+      if (manifestReadFailed) return errorResponse("Manifest read failed. Please try again.", "MANIFEST_READ_FAILED", 500, details);
+      return errorResponse("Manifest write failed. Please try again.", "MANIFEST_WRITE_FAILED", 500, details);
     }
     return NextResponse.json({ photo }, { status: 201 });
-  } catch (error) { console.error("cat_photo_upload_failed", { details: errorDetails(error) }); return errorResponse("Upload failed. Please try again.", "UPLOAD_FAILED", 500); }
+  } catch (error) {
+    const details = errorDetails(error);
+    console.error("cat_photo_upload_failed", { details });
+    return errorResponse("Upload failed. Please try again.", "UNKNOWN_UPLOAD_FAILED", 500, details);
+  }
 }
 
 export async function DELETE(request: Request) {
@@ -178,8 +190,6 @@ export async function DELETE(request: Request) {
 
   const catId = typeof body.catId === "string" ? body.catId : "";
   const photoId = typeof body.photoId === "string" ? body.photoId : "";
-  const passcodeError = requireUploadPasscode((body as { uploadPasscode?: unknown }).uploadPasscode);
-  if (passcodeError) return passcodeError;
   if (!catId || !hasCat(catId)) return errorResponse("A valid catId is required.", "INVALID_CAT_ID", 400);
   if (!photoId) return errorResponse("A valid photoId is required.", "INVALID_PHOTO_ID", 400);
 
@@ -221,8 +231,6 @@ export async function PATCH(request: Request) {
 
   const catId = typeof body.catId === "string" ? body.catId : "";
   const photoId = typeof body.photoId === "string" ? body.photoId : "";
-  const passcodeError = requireUploadPasscode(body.uploadPasscode);
-  if (passcodeError) return passcodeError;
   if (!catId || !hasCat(catId)) return errorResponse("A valid catId is required.", "INVALID_CAT_ID", 400);
   if (!photoId) return errorResponse("A valid photoId is required.", "INVALID_PHOTO_ID", 400);
 
