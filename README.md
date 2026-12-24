@@ -1,5 +1,34 @@
 # MewMew
 
+**A tiny observation atlas for the cats living around a garden.**
+
+MewMew is a playful independent product design and web development experiment. It maps the relationships between neighborhood cats and their surroundings, turning scattered observations, personalities, favorite places and photos into a small, explorable atlas.
+
+## Experience
+
+- Explore a neighborhood map and browse the eight resident cats.
+- Discover cat personalities, favorite locations, feeding habits and relationships.
+- Explore the pixel-art visual language and mobile-first navigation.
+- Add, edit and view field-gallery photos, with captions and observations.
+
+The project is intentionally small: it explores how information architecture, a distinct visual language and a real-world observation hobby can become an interactive product, rather than a static photo collection.
+
+## Technical stack
+
+Next.js, React, TypeScript, Tailwind CSS, and Vercel Blob for field-gallery uploads. The gallery is a prototype; use only photos and location information that are appropriate to share publicly.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+npm run build
+```
+
+Gallery uploads need the server-side configuration described below. Keep all credentials private.
+
+Independent product design and development by Chengyang Wu. [Portfolio](https://chengyangwudesign.framer.website/).
+
 ## Field Gallery uploads
 
 Connect a Vercel Blob store to the project and set this server environment variable before starting the app:
